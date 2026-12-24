@@ -604,32 +604,88 @@ export function StepPayment({ booking, onBack, onNext, onReset, onPendingVerific
       }
     };
 
+    const IBAN_CAIXA = "ES68 2100 7245 8802 0004 8856";
+
     return (
-      <div className="space-y-8 animate-in slide-in-from-right-4 duration-300">
-        <div className="text-center space-y-2">
-          <div className="flex justify-center mb-4">
-            <div className="p-4 bg-green-100 dark:bg-green-900/40 rounded-full">
-              <Landmark className="h-8 w-8 text-green-600 dark:text-green-400" />
+      <div className="space-y-5 animate-in slide-in-from-right-4 duration-300">
+        <div className="text-center space-y-1.5">
+          <div className="flex justify-center mb-2">
+            <div className="p-3 bg-green-100 dark:bg-green-900/40 rounded-full">
+              <Landmark className="h-7 w-7 text-green-600 dark:text-green-400" />
             </div>
           </div>
-          <h2 className="text-2xl font-serif font-semibold text-foreground">
-            Ingreso en Cajero
+          <h2 className="text-xl sm:text-2xl font-serif font-semibold text-foreground">
+            Instrucciones de Ingreso en Cajero
           </h2>
-          <p className="text-muted-foreground max-w-sm mx-auto">
-            Para validar la reserva mediante ingreso en efectivo, verifique primero su saldo monedero.
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
+            Si ya tienes saldo validado en tu Monedero Virtual, introduce tu DNI abajo para pagar ahora. Si aún no has ingresado el dinero, sigue estos pasos:
           </p>
         </div>
 
-        <div className="bg-card border border-border rounded-xl p-6 shadow-sm space-y-6">
-          <div className="text-center bg-muted/30 py-4 rounded-lg">
-            <p className="text-sm font-medium text-foreground mb-1">Total Reserva</p>
-            <p className="text-3xl font-bold text-primary">{totalPrice}€</p>
+        {/* Instrucciones completas de ingreso en cajero (BBVA y CaixaBank) con botón de copiar IBAN */}
+        <div className="bg-card border border-border rounded-xl p-4 sm:p-5 shadow-sm space-y-3 text-xs sm:text-sm">
+          <h3 className="font-semibold text-foreground flex items-center gap-2">
+            <Info className="h-4 w-4 text-primary flex-shrink-0" />
+            Cómo cargar saldo en tu Monedero Virtual
+          </h3>
+
+          <p className="text-muted-foreground">
+            <strong>1. Haz el ingreso en efectivo</strong> en un cajero de BBVA o CaixaBank a nombre de <strong>{TITULAR_CUENTA}</strong>:
+          </p>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2 bg-muted/50 border border-border rounded-lg px-3 py-2">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-muted-foreground">BBVA</p>
+                <p className="font-mono text-xs sm:text-sm font-semibold text-foreground truncate">{IBAN}</p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => copyToClipboard(IBAN, "bbva")}
+                className="h-8 px-2.5 flex-shrink-0"
+              >
+                {copied === "bbva" ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
+              </Button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 bg-muted/50 border border-border rounded-lg px-3 py-2">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-muted-foreground">CaixaBank</p>
+                <p className="font-mono text-xs sm:text-sm font-semibold text-foreground truncate">{IBAN_CAIXA}</p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => copyToClipboard(IBAN_CAIXA, "caixa")}
+                className="h-8 px-2.5 flex-shrink-0"
+              >
+                {copied === "caixa" ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
+              </Button>
+            </div>
+          </div>
+
+          <p className="text-muted-foreground">
+            <strong>2. Envía foto del resguardo</strong> obligatoriamente al correo <strong>naujaras@proton.me</strong> y por WhatsApp al <strong>677 222 166</strong> para validar tu saldo (puede tardar unas horas).
+          </p>
+          <p className="text-muted-foreground">
+            <strong>3. Paga con tu saldo:</strong> Cuando tu saldo esté validado, introduce tu DNI debajo y pulsa <strong>«Consultar Saldo y Pagar»</strong>.
+          </p>
+        </div>
+
+        {/* Bloque de validación y pago con saldo del Monedero Virtual */}
+        <div className="bg-card border border-border rounded-xl p-5 shadow-sm space-y-4">
+          <div className="flex items-center justify-between bg-muted/30 px-4 py-3 rounded-lg">
+            <span className="text-sm font-medium text-foreground">Total Reserva</span>
+            <span className="text-2xl font-bold text-primary">{totalPrice}€</span>
           </div>
 
           <div className="space-y-2">
             <label className="text-sm font-semibold text-foreground flex items-center gap-2">
               <Wallet className="h-4 w-4 text-green-600" />
-              Recuerde consultar aquí su saldo
+              ¿Ya tienes saldo? Consulta y paga aquí
             </label>
             <input 
               type="text"
@@ -638,8 +694,8 @@ export function StepPayment({ booking, onBack, onNext, onReset, onPendingVerific
               placeholder="Ej: 12345678X"
               className="flex h-12 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 uppercase"
             />
-            <p className="text-sm text-muted-foreground">
-              Introduzca el DNI o Pasaporte con letras mayúsculas y sin espacios.
+            <p className="text-xs text-muted-foreground">
+              Introduce el DNI o Pasaporte con letras mayúsculas y sin espacios.
             </p>
             
             {cajeroError && (
@@ -654,7 +710,7 @@ export function StepPayment({ booking, onBack, onNext, onReset, onPendingVerific
           <Button
             onClick={validarSaldoCajero}
             disabled={!cajeroDni.trim()}
-            className="w-full h-14 text-lg font-bold bg-green-600 hover:bg-green-700 text-white shadow-md transition-all"
+            className="w-full h-12 text-base font-bold bg-green-600 hover:bg-green-700 text-white shadow-md transition-all"
           >
             <Wallet className="mr-2 h-5 w-5" />
             Consultar Saldo y Pagar
@@ -666,7 +722,7 @@ export function StepPayment({ booking, onBack, onNext, onReset, onPendingVerific
               setPaymentState("selecting");
               setSelectedMethod(null);
             }}
-            className="w-full h-12"
+            className="w-full h-10"
           >
             ← Elegir otro método de pago
           </Button>
