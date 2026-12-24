@@ -61,10 +61,10 @@ export function StepSearch({
   const [jornadaPrices, setJornadaPrices] = useState<JornadaPrices | null>(null);
   const [showJornadaDialog, setShowJornadaDialog] = useState(false);
   const [currentVideoGallery, setCurrentVideoGallery] = useState<string[]>([]);
-  // Estado para el modal de ayuda "¿Cómo reservar varios turnos?" (Punto 6)
+  // Modal de ayuda "¿Cómo reservar varios turnos?" (Punto 6)
   const [showMultiTurnHelp, setShowMultiTurnHelp] = useState(false);
-  // Aviso contextual breve cuando el cliente pulsa "+ Añadir otro día o turno"
-  const [addingAnotherHint, setAddingAnotherHint] = useState(false);
+  // Modal del calendario al pulsar "+ Añadir otro día o turno" para que el botón tenga una acción inmediata e inconfundible
+  const [showAddTurnCalendar, setShowAddTurnCalendar] = useState(false);
 
   // Referencias para desplazamiento automático suave al calendario (Punto 3) y a la selección inmediata (Punto 4)
   const dateSectionRef = useRef<HTMLDivElement>(null);
@@ -112,7 +112,7 @@ export function StepSearch({
     checkDateAndPrices();
   }, [selectedRoom, currentSearchDate]);
 
-  // Obtener las jornadas del room actual para mostrar en el popup (filtradas por Google Calendar y precio en Excel)
+  // Obtener las jornadas del room actual filtradas por disponibilidad real (Google Calendar) y precio confirmado (Excel)
   const currentRoom = selectedRoom ? getRoomById(selectedRoom) : null;
   const availableJornadasConfig: JornadaConfig[] = currentRoom
     ? currentRoom.jornadas.filter(j => {
@@ -131,9 +131,10 @@ export function StepSearch({
   const hasAvailableJornadas = availableJornadasConfig.length > 0;
   const canProceed = selections.length > 0;
 
-  // Abrir diálogo automáticamente cuando hay resultados válidos para la fecha seleccionada
+  // Abrir diálogo de jornadas automáticamente cuando hay resultados válidos (cerrando el modal de añadir fecha si estaba abierto)
   useEffect(() => {
     if (hasAvailableJornadas && currentSearchDate && !isChecking) {
+      setShowAddTurnCalendar(false);
       setShowJornadaDialog(true);
     }
   }, [hasAvailableJornadas, currentSearchDate, isChecking]);
@@ -150,36 +151,79 @@ export function StepSearch({
   const handleSelectRoom = (roomId: RoomId) => {
     onRoomChange(roomId);
     setCurrentSearchDate(null);
-    setAddingAnotherHint(false);
+    setShowAddTurnCalendar(false);
     setTimeout(() => {
       dateSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 90);
   };
 
-  // Punto 4: al elegir jornada, la mostramos al instante en pantalla junto al botón Continuar y "+ Añadir otro día o turno"
+  // Punto 4: al elegir jornada, cerramos diálogos y enfocamos inmediatamente la tarjeta de selección con los botones Continuar y + Añadir otro turno
   const handleJornadaSelect = (jornadaId: JornadaType) => {
     const price = getJornadaPrice(jornadaId);
     if (currentSearchDate) {
       onAddSelection(currentSearchDate, jornadaId, price);
     }
     setShowJornadaDialog(false);
+    setShowAddTurnCalendar(false);
     setCurrentSearchDate(null);
-    setAddingAnotherHint(false);
-    // Desplazamos suavemente para asegurar que el cliente vea inmediatamente lo que acaba de añadir
     setTimeout(() => {
       selectionSummaryRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 100);
   };
 
-  // Punto 6: al pulsar "+ Añadir otro día o turno", enfocamos el calendario y mostramos una guía visual clara
-  const handleAddAnotherTurn = () => {
-    setAddingAnotherHint(true);
-    setTimeout(() => {
-      dateSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 60);
+  // Punto 6: al pulsar "+ Añadir otro día o turno", abrimos inmediatamente el selector de calendario en modal
+  const handleOpenAddAnotherTurn = () => {
+    setCurrentSearchDate(null);
+    setAvailabilityResult(null);
+    setJornadaPrices(null);
+    setShowAddTurnCalendar(true);
   };
 
   const totalSelectionsPrice = selections.reduce((sum, s) => sum + (s.price || 0), 0);
+
+  // Bloque reutilizable de estado de disponibilidad (usado tanto en el calendario inicial como dentro del modal "+ Añadir otro día o turno")
+  const renderAvailabilityStatus = () => {
+    if (!selectedRoom || !currentSearchDate) return null;
+    return (
+      <div className={cn(
+        "flex items-center gap-2 p-3 rounded-lg text-sm w-full",
+        isChecking && "bg-muted text-muted-foreground",
+        hasAvailableJornadas && "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300",
+        !isChecking && !hasAvailableJornadas && "bg-destructive/10 text-destructive"
+      )}>
+        {isChecking && (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />
+            <span>Verificando disponibilidad y precios en tiempo real...</span>
+          </>
+        )}
+
+        {!isChecking && hasAvailableJornadas && (
+          <button
+            type="button"
+            onClick={() => {
+              setShowAddTurnCalendar(false);
+              setShowJornadaDialog(true);
+            }}
+            className="flex items-center gap-2 text-left w-full underline-offset-2 hover:underline"
+          >
+            <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
+            <span>
+              {availableJornadasConfig.length} {availableJornadasConfig.length === 1 ? "turno disponible" : "turnos disponibles"} — pulsa aquí para elegir.
+            </span>
+          </button>
+        )}
+
+        {!isChecking && !hasAvailableJornadas && availabilityResult && (
+          <span>No hay turnos disponibles para esa fecha en esta estancia. Prueba con otro día u otra estancia.</span>
+        )}
+
+        {!isChecking && !hasAvailableJornadas && !availabilityResult && (
+          <span>Error de conexión con el sistema de reservas. Recarga la página o inténtalo más tarde.</span>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -268,7 +312,7 @@ export function StepSearch({
         </div>
       </div>
 
-      {/* Sección de Elección de Fecha (Punto 3: scroll automático al tocar estancia + nombre de estancia visible + calendario directo) */}
+      {/* Sección de Elección de Fecha (Punto 3) y Selección Inmediata (Puntos 4 y 6) */}
       <div ref={dateSectionRef} className="space-y-3 pt-2 scroll-mt-24">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div>
@@ -279,7 +323,7 @@ export function StepSearch({
                   Estancia elegida: {ROOM_COMPACT_LABELS[currentRoom.id].shortTitle}
                 </div>
                 <h3 className="text-lg font-serif font-semibold text-foreground leading-tight">
-                  Elige la fecha
+                  {selections.length > 0 ? "Tu estancia configurada" : "Elige la fecha"}
                 </h3>
               </div>
             ) : (
@@ -298,8 +342,8 @@ export function StepSearch({
           </button>
         </div>
 
-        {/* Vista inmediata de las jornadas ya elegidas (Punto 4): visible justo aquí sin tener que bajar al final */}
-        {selections.length > 0 && currentRoom && (
+        {/* Vista inmediata de los turnos elegidos: al existir selección, ocultamos el calendario de abajo para evitar ruido y el botón "+ Añadir otro día o turno" abre el calendario al instante en un modal */}
+        {selections.length > 0 && currentRoom ? (
           <div
             ref={selectionSummaryRef}
             className="rounded-xl border-2 border-primary bg-primary/10 p-3.5 space-y-3 shadow-sm scroll-mt-28 animate-in fade-in duration-200"
@@ -346,7 +390,7 @@ export function StepSearch({
               })}
             </div>
 
-            {/* Acciones inmediatas en la misma pantalla: Continuar o añadir otro día/turno (Puntos 4 y 6) */}
+            {/* Acciones inmediatas en la misma pantalla: Continuar o abrir el modal para añadir otro turno */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
               <Button
                 onClick={onNext}
@@ -357,7 +401,7 @@ export function StepSearch({
               <Button
                 type="button"
                 variant="outline"
-                onClick={handleAddAnotherTurn}
+                onClick={handleOpenAddAnotherTurn}
                 className="w-full h-11 text-sm font-semibold border-primary/50 text-primary hover:bg-primary/10"
               >
                 <Plus className="h-4 w-4 mr-1.5" />
@@ -365,34 +409,24 @@ export function StepSearch({
               </Button>
             </div>
           </div>
-        )}
-
-        {/* Indicador amigable cuando el usuario pulsó "+ Añadir otro día o turno" */}
-        {addingAnotherHint && currentRoom && (
-          <div className="flex items-center gap-2 p-2.5 rounded-lg bg-primary/15 border border-primary/30 text-xs text-foreground">
-            <CalendarIcon className="h-4 w-4 text-primary flex-shrink-0" />
-            <span>Toca la siguiente fecha en el calendario para añadir otro turno a tu misma reserva.</span>
-          </div>
-        )}
-
-        {/* Calendario visible directamente al elegir estancia (como en la maqueta Página 3), o aviso si aún no eligió estancia */}
-        {currentRoom ? (
-          <div className="rounded-xl border border-border bg-card p-3 flex flex-col items-center">
-            <Calendar
-              mode="single"
-              selected={currentSearchDate || undefined}
-              onSelect={(date) => {
-                setAddingAnotherHint(false);
-                setCurrentSearchDate(date || null);
-              }}
-              disabled={(date) => date < startOfToday()}
-              className="pointer-events-auto mx-auto"
-            />
-            {!currentSearchDate && (
-              <p className="text-xs text-muted-foreground text-center mt-1 pb-1">
-                Toca un día en el calendario para ver los turnos libres y sus precios.
-              </p>
-            )}
+        ) : currentRoom ? (
+          /* Calendario inicial visible directamente al elegir estancia cuando aún no hay ningún turno añadido */
+          <div className="space-y-3">
+            <div className="rounded-xl border border-border bg-card p-3 flex flex-col items-center">
+              <Calendar
+                mode="single"
+                selected={currentSearchDate || undefined}
+                onSelect={(date) => setCurrentSearchDate(date || null)}
+                disabled={(date) => date < startOfToday()}
+                className="pointer-events-auto mx-auto"
+              />
+              {!currentSearchDate && (
+                <p className="text-xs text-muted-foreground text-center mt-1 pb-1">
+                  Toca un día en el calendario para ver los turnos libres y sus precios.
+                </p>
+              )}
+            </div>
+            {renderAvailabilityStatus()}
           </div>
         ) : (
           <div className="rounded-xl border border-dashed border-border bg-card/50 p-4 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
@@ -400,47 +434,9 @@ export function StepSearch({
             <span>Selecciona primero una estancia arriba para abrir el calendario.</span>
           </div>
         )}
-
-        {/* Estado de disponibilidad */}
-        {selectedRoom && currentSearchDate && (
-          <div className={cn(
-            "flex items-center gap-2 p-3 rounded-lg text-sm",
-            isChecking && "bg-muted text-muted-foreground",
-            hasAvailableJornadas && "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300",
-            !isChecking && !hasAvailableJornadas && "bg-destructive/10 text-destructive"
-          )}>
-            {isChecking && (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />
-                <span>Verificando disponibilidad y precios en tiempo real...</span>
-              </>
-            )}
-
-            {!isChecking && hasAvailableJornadas && (
-              <button
-                type="button"
-                onClick={() => setShowJornadaDialog(true)}
-                className="flex items-center gap-2 text-left w-full underline-offset-2 hover:underline"
-              >
-                <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
-                <span>
-                  {availableJornadasConfig.length} {availableJornadasConfig.length === 1 ? "turno disponible" : "turnos disponibles"} — pulsa aquí para elegir.
-                </span>
-              </button>
-            )}
-
-            {!isChecking && !hasAvailableJornadas && availabilityResult && (
-              <span>No hay turnos disponibles para esa fecha en esta estancia. Prueba con otro día u otra estancia.</span>
-            )}
-
-            {!isChecking && !hasAvailableJornadas && !availabilityResult && (
-              <span>Error de conexión con el sistema de reservas. Recarga la página o inténtalo más tarde.</span>
-            )}
-          </div>
-        )}
       </div>
 
-      {/* Botón Continuar inferior (si aún no ha elegido turno se mantiene visible pero desactivado) */}
+      {/* Botón Continuar inferior (solo mientras no haya ningún turno elegido aún) */}
       {selections.length === 0 && (
         <Button
           onClick={onNext}
@@ -466,6 +462,34 @@ export function StepSearch({
           Pago en cajero / Consultar saldo
         </a>
       </div>
+
+      {/* Modal de Calendario para "+ Añadir otro día o turno" (acción directa e inmediata al pulsar el botón) */}
+      <Dialog open={showAddTurnCalendar} onOpenChange={setShowAddTurnCalendar}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Añadir otro día o turno</DialogTitle>
+            <DialogDescription>
+              {currentRoom ? `${ROOM_COMPACT_LABELS[currentRoom.id].shortTitle} · ` : ""}
+              Elige la siguiente fecha en el calendario para sumarla a tu misma reserva.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col items-center gap-3 py-1">
+            <Calendar
+              mode="single"
+              selected={currentSearchDate || undefined}
+              onSelect={(date) => setCurrentSearchDate(date || null)}
+              disabled={(date) => date < startOfToday()}
+              className="pointer-events-auto rounded-lg border border-border"
+            />
+            {renderAvailabilityStatus()}
+          </div>
+          <div className="flex justify-end">
+            <Button variant="outline" onClick={() => setShowAddTurnCalendar(false)}>
+              Cancelar
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Diálogo de selección de jornada */}
       <Dialog open={showJornadaDialog} onOpenChange={setShowJornadaDialog}>
@@ -540,7 +564,7 @@ export function StepSearch({
               </li>
               <li className="flex gap-2.5 items-start">
                 <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center">3</span>
-                <span>Pulsa <strong>«+ Añadir otro día o turno»</strong> y toca el siguiente día en el calendario para sumarlo al mismo pedido.</span>
+                <span>Pulsa <strong>«+ Añadir otro día o turno»</strong> para abrir el calendario y sumar el siguiente día al mismo pedido.</span>
               </li>
               <li className="flex gap-2.5 items-start">
                 <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center">4</span>
