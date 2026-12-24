@@ -558,23 +558,24 @@ export function BookingWizard() {
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* Cabecera compacta móvil (Punto 2): reduce altura del contador y los pasos 1–7 sin cambiar la duración de 10 minutos */}
       <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b border-border">
-        <div className="max-w-3xl mx-auto px-4 py-4">
+        <div className="max-w-3xl mx-auto px-3 py-2 sm:px-4 sm:py-3">
           {bookingExpiration && currentStep >= 1 && currentStep <= 5 && (
-            <div className="flex items-center justify-center mb-8 bg-primary/15 border-2 border-primary/30 text-primary py-3 px-8 rounded-full w-full max-w-lg mx-auto animate-in slide-in-from-top-4 shadow-sm">
-              <Clock className="w-6 h-6 mr-3 animate-pulse" />
-              <span className="font-bold text-xl sm:text-2xl tracking-tight">
+            <div className="flex items-center justify-center mb-2 sm:mb-3 bg-primary/15 border border-primary/30 text-primary py-1.5 px-4 sm:py-2 sm:px-6 rounded-full w-full max-w-sm mx-auto animate-in slide-in-from-top-4 shadow-sm">
+              <Clock className="w-4 h-4 sm:w-5 sm:h-5 mr-2 animate-pulse" />
+              <span className="font-bold text-sm sm:text-lg tracking-tight">
                 Tiempo restante: {Math.floor(timeLeft / 60000).toString().padStart(2, '0')}:
                 {Math.floor((timeLeft % 60000) / 1000).toString().padStart(2, '0')}
               </span>
             </div>
           )}
-          <div className="flex items-start justify-between">
+          <div className="flex items-start justify-between max-w-xl mx-auto">
             {STEPS.map((step, index) => (
               <div key={step.id} className="flex items-center flex-1 last:flex-none">
                 <div className="flex flex-col items-center">
                   <div className={cn(
-                    "flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium transition-colors",
+                    "flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-full text-xs font-medium transition-colors",
                     currentStep >= step.id
                       ? "bg-primary text-primary-foreground"
                       : "bg-muted text-muted-foreground"
@@ -582,7 +583,7 @@ export function BookingWizard() {
                     {step.id}
                   </div>
                   <span className={cn(
-                    "hidden sm:block text-xs mt-2 text-center transition-colors whitespace-nowrap",
+                    "hidden sm:block text-[11px] mt-1 text-center transition-colors whitespace-nowrap",
                     currentStep >= step.id ? "text-foreground" : "text-muted-foreground"
                   )}>
                     {step.name}
@@ -590,7 +591,7 @@ export function BookingWizard() {
                 </div>
                 {index < STEPS.length - 1 && (
                   <div className={cn(
-                    "hidden sm:block flex-1 h-0.5 mx-2 mt-4 transition-colors",
+                    "hidden sm:block flex-1 h-0.5 mx-1.5 mt-3.5 transition-colors",
                     currentStep > step.id ? "bg-primary" : "bg-muted"
                   )} />
                 )}
@@ -600,10 +601,11 @@ export function BookingWizard() {
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto px-4 py-8">
-        <div className="space-y-8">
-          {showPriceSummary && (
-            <div className="block lg:hidden mb-6">
+      <div className="max-w-2xl mx-auto px-3 py-4 sm:px-4 sm:py-6">
+        <div className="space-y-4 sm:space-y-6">
+          {/* En móvil ocultamos el resumen duplicado en Paso 1 porque StepSearch ya muestra la selección de forma inmediata (Punto 4) */}
+          {showPriceSummary && currentStep >= 2 && (
+            <div className="block lg:hidden mb-4">
               <PriceSummary booking={booking} />
             </div>
           )}

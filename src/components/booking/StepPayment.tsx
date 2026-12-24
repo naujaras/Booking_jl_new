@@ -676,7 +676,7 @@ export function StepPayment({ booking, onBack, onNext, onReset, onPendingVerific
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
 
       {/* MODAL DE ADVERTENCIA REDIRECCIÓN STRIPE */}
       {showStripeWarning && (
@@ -714,146 +714,83 @@ export function StepPayment({ booking, onBack, onNext, onReset, onPendingVerific
         </div>
       )}
 
-      <div className="text-center space-y-2">
-        <h2 className="text-2xl font-serif font-semibold text-foreground">
+      {/* Punto 5: Encabezado compacto + barra Total a pagar en horizontal + 3 métodos visibles juntos sin desplegables ni preferencia */}
+      <div className="text-center space-y-1">
+        <h2 className="text-xl sm:text-2xl font-serif font-semibold text-foreground leading-tight">
           Método de Pago
         </h2>
-        <p className="text-muted-foreground">
+        <p className="text-xs sm:text-sm text-muted-foreground">
           Selecciona cómo deseas realizar el pago de tu reserva
         </p>
       </div>
 
-      {/* Total a pagar */}
-      <div className="bg-primary text-primary-foreground rounded-xl p-6 text-center">
-        <p className="text-sm opacity-90">Total a pagar</p>
-        <p className="text-4xl font-bold">{totalPrice}€</p>
+      {/* Total a pagar compacto en una sola línea */}
+      <div className="bg-primary text-primary-foreground rounded-xl px-4 py-2.5 flex items-center justify-between shadow-sm">
+        <span className="text-sm font-medium opacity-95">Total a pagar</span>
+        <span className="text-2xl font-bold tracking-tight">{totalPrice}€</span>
       </div>
 
-      {/* Opciones de pago */}
-      <div className="space-y-4">
-        {/* Tarjeta de Crédito/Débito */}
-        <div className="bg-card border border-border rounded-xl overflow-hidden">
-          <button
-            onClick={() => toggleMethod("card")}
-            className="w-full p-4 flex items-center justify-between text-left hover:bg-muted/50 transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-400">
-                <CreditCard className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="font-medium text-foreground">Tarjeta de Crédito o Débito</h3>
-                <p className="text-xs text-muted-foreground">Pago inmediato y seguro</p>
-              </div>
+      {/* Las 3 opciones de pago visibles a la vez, con idéntica jerarquía y botones azules uniformes */}
+      <div className="space-y-3">
+        {/* Tarjeta de Crédito o Débito (sin etiqueta Recomendado ni frase extra de pasarela) */}
+        <div className="bg-card border border-border rounded-xl p-3.5 space-y-2.5 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/60 text-blue-600 dark:text-blue-300 flex-shrink-0">
+              <CreditCard className="h-5 w-5" />
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-green-600 dark:text-green-400 bg-green-100 dark:bg-green-900/50 px-2 py-0.5 rounded">
-                Recomendado
-              </span>
-              {expandedMethod === "card" ? (
-                <ChevronUp className="h-5 w-5 text-muted-foreground" />
-              ) : (
-                <ChevronDown className="h-5 w-5 text-muted-foreground" />
-              )}
+            <div>
+              <h3 className="font-semibold text-sm sm:text-base text-foreground leading-tight">
+                Tarjeta de Crédito o Débito
+              </h3>
+              <p className="text-xs text-muted-foreground">Pago inmediato y seguro</p>
             </div>
-          </button>
-
-          {expandedMethod === "card" && (
-            <div className="p-4 pt-0 border-t border-border">
-              <div className="mt-4 space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Pago seguro a través de pasarela de pago. Tu reserva se confirmará automáticamente al completar el pago.
-                </p>
-                <Button onClick={() => initiateStripePayment("card")} className="w-full h-12">
-                  <CreditCard className="mr-2 h-4 w-4" />
-                  Pagar {totalPrice}€ con Tarjeta
-                </Button>
-              </div>
-            </div>
-          )}
+          </div>
+          <Button onClick={() => initiateStripePayment("card")} className="w-full h-10 text-sm font-semibold">
+            Pagar {totalPrice}€ con Tarjeta
+          </Button>
         </div>
 
         {/* Bizum */}
-        <div className="bg-card border border-border rounded-xl overflow-hidden">
-          <button
-            onClick={() => toggleMethod("bizum")}
-            className="w-full p-4 flex items-center justify-between text-left hover:bg-muted/50 transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-purple-100 dark:bg-purple-900 text-purple-600 dark:text-purple-400">
-                <Smartphone className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="font-medium text-foreground">Bizum</h3>
-                <p className="text-xs text-muted-foreground">Pago por pasarela oficial segura</p>
-              </div>
+        <div className="bg-card border border-border rounded-xl p-3.5 space-y-2.5 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/60 text-blue-600 dark:text-blue-300 flex-shrink-0">
+              <Smartphone className="h-5 w-5" />
             </div>
-            {expandedMethod === "bizum" ? (
-              <ChevronUp className="h-5 w-5 text-muted-foreground" />
-            ) : (
-              <ChevronDown className="h-5 w-5 text-muted-foreground" />
-            )}
-          </button>
-
-          {expandedMethod === "bizum" && (
-            <div className="p-4 pt-0 border-t border-border">
-              <div className="mt-4 space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Al redirigirte a Stripe, escoge la opción de Bizum e introduce tu número para confirmar al instante.
-                </p>
-                <Button onClick={() => initiateStripePayment("bizum")} variant="outline" className="w-full h-12">
-                  <Smartphone className="mr-2 h-4 w-4" />
-                  Pagar {totalPrice}€ con Bizum
-                </Button>
-              </div>
+            <div>
+              <h3 className="font-semibold text-sm sm:text-base text-foreground leading-tight">
+                Bizum
+              </h3>
+              <p className="text-xs text-muted-foreground">Pago por pasarela oficial segura</p>
             </div>
-          )}
+          </div>
+          <Button onClick={() => initiateStripePayment("bizum")} className="w-full h-10 text-sm font-semibold">
+            Pagar {totalPrice}€ con Bizum
+          </Button>
         </div>
 
         {/* Ingreso en Cajero */}
-        <div className="bg-card border border-border rounded-xl overflow-hidden">
-          <button
-            onClick={() => toggleMethod("cajero")}
-            className="w-full p-4 flex items-center justify-between text-left hover:bg-muted/50 transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-emerald-100 dark:bg-emerald-900 text-emerald-600 dark:text-emerald-400">
-                <Landmark className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="font-medium text-foreground">Ingreso en Cajero</h3>
-                <p className="text-xs text-muted-foreground">Pago manual mediante ingreso bancario</p>
-              </div>
+        <div className="bg-card border border-border rounded-xl p-3.5 space-y-2.5 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/60 text-blue-600 dark:text-blue-300 flex-shrink-0">
+              <Landmark className="h-5 w-5" />
             </div>
-            {expandedMethod === "cajero" ? (
-              <ChevronUp className="h-5 w-5 text-muted-foreground" />
-            ) : (
-              <ChevronDown className="h-5 w-5 text-muted-foreground" />
-            )}
-          </button>
-          
-          {expandedMethod === "cajero" && (
-            <div className="p-4 pt-0 border-t border-border">
-              <div className="mt-4 space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Al confirmar, generaremos tu reserva y deberás ingresar el importe exacto en el cajero automático. La confirmación será manual.
-                </p>
-                <Button onClick={() => handleManualMethodSelect("cajero")} variant="outline" className="w-full h-12">
-                  <Landmark className="mr-2 h-4 w-4" />
-                  Ir a Confirmar por Cajero
-                </Button>
-              </div>
+            <div>
+              <h3 className="font-semibold text-sm sm:text-base text-foreground leading-tight">
+                Ingreso en Cajero
+              </h3>
+              <p className="text-xs text-muted-foreground">Pago manual mediante ingreso bancario</p>
             </div>
-          )}
+          </div>
+          <Button onClick={() => handleManualMethodSelect("cajero")} className="w-full h-10 text-sm font-semibold">
+            Ver instrucciones de ingreso
+          </Button>
         </div>
-
-        {/* Transferencia Bancaria Eliminada temporalmente */}
       </div>
 
       <Button
         variant="outline"
         onClick={onBack}
-        className="w-full h-12"
+        className="w-full h-10 text-sm"
       >
         Volver atrás
       </Button>
